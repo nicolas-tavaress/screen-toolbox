@@ -74,6 +74,7 @@ class ScreenToolboxApp(Adw.Application):
         self._clipboard_hold = None
         self._background_hold = False
         self.tray = None
+        self._notifier = None  # DesktopNotifier, criado no primeiro aviso (só Linux)
         self._permissions_dialog = None
         # para detectar reinstalação enquanto o app roda em segundo plano
         self._code_stamp = _code_stamp()
@@ -296,12 +297,11 @@ class ScreenToolboxApp(Adw.Application):
             if self.tray is not None:
                 self.tray.notify(text, action, target)
             return
-        notification = Gio.Notification.new(APP_NAME)
-        notification.set_body(text)
-        if button and action:
-            notification.add_button_with_target(button, action, target)
-            notification.set_default_action_and_target(action, target)
-        self.send_notification(notification_id, notification)
+        # transitória: só o pop-up, sem ficar na lista de notificações
+        if self._notifier is None:
+            from .notifications import DesktopNotifier
+            self._notifier = DesktopNotifier(self)
+        self._notifier.send(text, button, action, target, key=notification_id)
 
     def open_file(self, path):
         """Abre com o app padrão; sem app padrão o sistema oferece "Abrir com…".
